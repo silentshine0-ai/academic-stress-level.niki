@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Stress Reflection Test</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Dancing+Script&family=Quicksand&display=swap" rel="stylesheet">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Quicksand', sans-serif;
+    color: #333;
+    overflow-x: hidden;
+    transition: all 0.8s ease;
+    position: relative;
+
+    /* Background image */
+    background-image: url('https://i.pinimg.com/originals/cd/ad/29/cdad2902a09d62bc27df7b92425e20a4.gif'); /* <-- put your path or URL */
+    background-size: cover;     /* makes it cover whole screen */
+    background-position: center; /* center the image */
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* Floating jellyfish emoji */
+.floating-emoji {
+    position: absolute;
+    font-size: 50px;
+    animation: float 10s infinite ease-in-out;
+    opacity: 0.5;
+}
+@keyframes float {
+    0% {transform: translateY(0) translateX(0);}
+    50% {transform: translateY(-30px) translateX(20px);}
+    100% {transform: translateY(0) translateX(0);}
+}
+
+/* Screens */
+.screen { display: none; min-height: 100vh; padding: 40px; text-align: center; }
+.active { display: block; animation: fadeIn 1s ease forwards; }
+
+@keyframes fadeIn { from {opacity:0; transform: translateY(30px);} to {opacity:1; transform: translateY(0);} }
+
+h1 { font-family: 'Playfair Display', serif; font-size: 2.5em; }
+.handwriting { font-family: 'Dancing Script', cursive; font-size: 1.5em; }
+
+button {
+    padding: 12px 25px; border: none; border-radius: 25px;
+    background: #ffffffaa; backdrop-filter: blur(5px);
+    cursor: pointer; margin: 10px; font-size: 1em;
+    transition: transform 0.3s ease;
+}
+button:hover { transform: scale(1.1); }
+
+input { padding:10px; border-radius:20px; border:none; margin:10px; width:220px; font-size:1em; }
+
+/* Question */
+.question-text { font-size: 1.3em; margin: 20px 0; }
+.answer-btn { display: block; width: 200px; margin:10px auto; padding:12px; border-radius:25px; border:none; background:#ffffffaa; backdrop-filter: blur(5px); cursor:pointer; font-size:1em; transition: transform 0.2s ease; }
+.answer-btn:hover { transform: scale(1.05); }
+
+footer { position: fixed; bottom:10px; left:10px; font-size:0.8em; opacity:0.6; }
+.disclaimer { font-size:0.8em; opacity:0.7; margin-top:20px; }
+</style>
+</head>
+<body>
+
+<!-- Floating emojis -->
+<div class="floating-emoji" style="top:50px; left:30px;">🪼</div>
+<div class="floating-emoji" style="top:200px; right:50px;">🪼</div>
+<div class="floating-emoji" style="top:400px; left:150px;">🪼</div>
+
+<!-- Welcome -->
+<div id="welcome" class="screen active">
+<h1>School Stress Reflection Test</h1>
+<p class="handwriting">This test helps students reflect on how school may affect stress. 💖 It is not a diagnosis.</p>
+<h3>Select Language / Sprache wählen / Выберите язык</h3>
+<button onclick="setLanguage('en')">English</button>
+<button onclick="setLanguage('de')">Deutsch</button>
+<button onclick="setLanguage('ru')">Русский</button>
+<div class="disclaimer">Research-based advice, not medical diagnosis.</div>
+</div>
+
+<!-- Name & Age -->
+<div id="userInfo" class="screen">
+<h1 class="handwriting" id="welcomeName">Welcome</h1>
+<p id="enterNameAgeText">Please enter your name and age</p>
+<input type="text" id="name" placeholder="Your Name">
+<br>
+<input type="number" id="age" placeholder="Your Age">
+<br>
+<button onclick="startTest()">Continue</button>
+<p id="ageError" style="color:red;"></p>
+</div>
+
+<!-- Questions -->
+<div id="questions" class="screen">
+<h1 class="handwriting" id="questionNumber"></h1>
+<p class="question-text" id="questionText"></p>
+<div id="answersContainer"></div>
+</div>
+
+<!-- Results -->
+<div id="results" class="screen">
+<h1 class="handwriting">💖 Your Stress Reflection</h1>
+<canvas id="stressChart" width="200" height="200"></canvas>
+<p id="adviceText" style="margin:20px; font-size:1.2em;"></p>
+<p class="handwriting" style="margin-top:20px;">Talk to someone you trust if stress is high. You deserve support!</p>
+<p class="disclaimer">
+Sources: <a href="https://www.familienportal.nrw/en/6-10-years/care-education/avoid-stress-school" target="_blank">https://www.familienportal.nrw/en/6-10-years/care-education/avoid-stress-school</a>
+</p>
+</div>
+
+<footer>Website created by Khurshida Nikizad</footer>
+
+<script>
+// ==== LANGUAGE & TRANSLATIONS ====
+let selectedLanguage = "en";
+let userName = "";
+let userAge = 0;
+let currentQuestion = 0;
+let answersScore = [];
+
+const translations = {
+en:{
+enterNameAge:"Please enter your name and age",
+welcomeName:"Welcome",
+ageErrorTooYoung:"This test is for students aged 12 and above.",
+ageErrorEmpty:"Please enter your name to continue.",
+questions:[
+"I feel stressed about homework.",
+"I feel anxious before exams.",
+"I have trouble sleeping because of school.",
+"I feel pressure to perform well.",
+"I worry about grades constantly.",
+"I find it hard to concentrate in class.",
+"I feel overwhelmed by school workload.",
+"I avoid school-related tasks because of stress.",
+"I get headaches or stomach aches from school stress.",
+"I feel I don't have enough free time.",
+"I feel anxious about presentations or tests.",
+"I compare myself to other students too much.",
+"I feel sad or frustrated due to school.",
+"I get nervous talking to teachers or peers.",
+"I feel I can't manage school and personal life."
+],
+answers:["Never","Sometimes","Often","Always"],
+adviceLow:"💖 You have low stress from school. Keep balancing school and life, maintain hobbies, sleep well, and stay connected with friends and family. Reflection and self-care prevent stress from increasing. If you feel overwhelmed, talk to a trusted person. You are doing great! (Source: Familienportal NRW)",
+adviceMedium:"💖 Your stress is moderate. Identify triggers, manage time effectively, break tasks into smaller steps, practice relaxation, and talk to trusted friends/family. Recognizing stress is the first step to handling it positively. You are doing your best and can handle it! (Source: Familienportal NRW)",
+adviceHigh:"💖 Your stress is high. Discuss your feelings with a trusted adult (parent, teacher, or counselor). Consider journaling, meditation, or physical activity. School stress is common and you are not alone. Seeking guidance early prevents long-term effects. You deserve support and care! (Source: Familienportal NRW)"
+},
+de:{
+enterNameAge:"Bitte geben Sie Ihren Namen und Ihr Alter ein",
+welcomeName:"Willkommen",
+ageErrorTooYoung:"Dieser Test ist für Schüler ab 12 Jahren.",
+ageErrorEmpty:"Bitte geben Sie Ihren Namen ein, um fortzufahren.",
+questions:[
+"Ich fühle mich gestresst wegen Hausaufgaben.",
+"Ich fühle mich vor Prüfungen ängstlich.",
+"Ich habe Schlafprobleme wegen der Schule.",
+"Ich fühle Druck, gute Leistungen zu erbringen.",
+"Ich mache mir ständig Sorgen um Noten.",
+"Es fällt mir schwer, mich im Unterricht zu konzentrieren.",
+"Ich fühle mich von der Schulbelastung überwältigt.",
+"Ich vermeide schulbezogene Aufgaben wegen Stress.",
+"Ich bekomme Kopfschmerzen oder Bauchschmerzen durch Schulstress.",
+"Ich habe das Gefühl, nicht genug Freizeit zu haben.",
+"Ich fühle mich angespannt wegen Präsentationen oder Tests.",
+"Ich vergleiche mich zu sehr mit anderen Schülern.",
+"Ich fühle mich traurig oder frustriert wegen der Schule.",
+"Ich werde nervös, wenn ich mit Lehrern oder Mitschülern spreche.",
+"Ich habe das Gefühl, Schule und Privatleben nicht zu schaffen."
+],
+answers:["Nie","Manchmal","Oft","Immer"],
+adviceLow:"💖 Sie haben geringen Schulstress. Balancieren Sie Schule und Freizeit, pflegen Sie Hobbys, schlafen Sie gut und bleiben Sie mit Freunden/Familie verbunden. Reflexion und Selbstfürsorge verhindern Stressanstieg. Wenn Sie überfordert sind, sprechen Sie mit einer vertrauten Person. Sie machen das gut! (Quelle: Familienportal NRW)",
+adviceMedium:"💖 Ihr Stress ist moderat. Identifizieren Sie Auslöser, managen Sie Ihre Zeit effektiv, teilen Aufgaben in kleine Schritte, üben Entspannung und sprechen Sie mit vertrauten Freunden/Familie. Stress zu erkennen ist der erste Schritt, ihn positiv zu bewältigen. Sie geben Ihr Bestes und schaffen das! (Quelle: Familienportal NRW)",
+adviceHigh:"💖 Ihr Stress ist hoch. Sprechen Sie mit einer vertrauten erwachsenen Person (Eltern, Lehrer oder Berater). Journaling, Meditation oder Bewegung können helfen. Schulstress ist normal und Sie sind nicht allein. Frühes Ansprechen verhindert Langzeiteffekte. Sie verdienen Unterstützung! (Quelle: Familienportal NRW)"
+},
+ru:{
+enterNameAge:"Пожалуйста, введите ваше имя и возраст",
+welcomeName:"Добро пожаловать",
+ageErrorTooYoung:"Этот тест предназначен для учеников от 12 лет.",
+ageErrorEmpty:"Пожалуйста, введите ваше имя, чтобы продолжить.",
+questions:[
+"Я чувствую стресс из-за домашних заданий.",
+"Я нервничаю перед экзаменами.",
+"Мне трудно спать из-за школы.",
+"Я чувствую давление показывать хорошие результаты.",
+"Я постоянно беспокоюсь о оценках.",
+"Мне трудно сосредоточиться на уроках.",
+"Я перегружен школьной нагрузкой.",
+"Я избегаю школьных заданий из-за стресса.",
+"У меня болит голова или живот из-за стресса от школы.",
+"Я чувствую, что у меня мало свободного времени.",
+"Я переживаю перед презентациями или тестами.",
+"Я слишком много сравниваю себя с другими учениками.",
+"Я чувствую грусть или разочарование из-за школы.",
+"Я нервничаю, разговаривая с учителями или сверстниками.",
+"Я чувствую, что не могу совмещать школу и личную жизнь."
+],
+answers:["Никогда","Иногда","Часто","Всегда"],
+adviceLow:"💖 У вас низкий уровень стресса от школы. Балансируйте учебу и отдых, сохраняйте хобби, высыпайтесь и общайтесь с друзьями и семьей. Рефлексия и забота о себе предотвращают рост стресса. Если чувствуете перегрузку, поговорите с доверенным человеком. Вы справляетесь прекрасно! (Источник: Familienportal NRW)",
+adviceMedium:"💖 Ваш стресс умеренный. Определите триггеры, управляйте временем эффективно, делите задачи на маленькие шаги, практикуйте расслабление и общайтесь с доверенными друзьями/семьей. Признание стресса — первый шаг к позитивному управлению им. Вы делаете всё возможное и справитесь! (Источник: Familienportal NRW)",
+adviceHigh:"💖 Ваш стресс высокий. Обсудите чувства с доверенным взрослым (родитель, учитель или консультант). Ведение дневника, медитация или физическая активность помогут. Школьный стресс — это нормально, вы не одиноки. Раннее обращение предотвращает долгосрочные последствия. Вы заслуживаете поддержки и заботы! (Источник: Familienportal NRW)"
+}
+};
+
+// ==== FUNCTIONS ====
+function setLanguage(lang){
+    selectedLanguage = lang;
+    document.getElementById("welcome").classList.remove("active");
+    document.getElementById("userInfo").classList.add("active");
+    document.getElementById("enterNameAgeText").innerText = translations[lang].enterNameAge;
+    document.getElementById("welcomeName").innerText = translations[lang].welcomeName;
+}
+
+function startTest(){
+    userName = document.getElementById("name").value.trim();
+    userAge = parseInt(document.getElementById("age").value);
+    if(userAge < 12){
+        document.getElementById("ageError").innerText = translations[selectedLanguage].ageErrorTooYoung;
+        return;
+    }
+    if(userName === ""){
+        document.getElementById("ageError").innerText = translations[selectedLanguage].ageErrorEmpty;
+        return;
+    }
+    document.getElementById("userInfo").classList.remove("active");
+    document.getElementById("questions").classList.add("active");
+    showQuestion();
+}
+
+function showQuestion(){
+    if(currentQuestion >= translations[selectedLanguage].questions.length){
+        showResults(); return;
+    }
+    document.getElementById("questionNumber").innerText = `Question ${currentQuestion+1} of 15`;
+    document.getElementById("questionText").innerText = translations[selectedLanguage].questions[currentQuestion];
+    const container = document.getElementById("answersContainer");
+    container.innerHTML = "";
+    translations[selectedLanguage].answers.forEach((ans,index)=>{
+        const btn=document.createElement("button");
+        btn.className="answer-btn";
+        btn.innerText=ans;
+        btn.onclick=()=>{answersScore.push(index); currentQuestion++; showQuestion();};
+        container.appendChild(btn);
+    });
+}
+
+function showResults(){
+    document.getElementById("questions").classList.remove("active");
+    document.getElementById("results").classList.add("active");
+    const total = answersScore.reduce((a,b)=>a+b,0);
+    const maxScore = translations[selectedLanguage].questions.length*3;
+    const percentage = Math.round((total/maxScore)*100);
+    let adviceText="";
+    if(percentage<=33) adviceText=translations[selectedLanguage].adviceLow;
+    else if(percentage<=66) adviceText=translations[selectedLanguage].adviceMedium;
+    else adviceText=translations[selectedLanguage].adviceHigh;
+    document.getElementById("adviceText").innerText=adviceText;
+
+    const ctx=document.getElementById("stressChart").getContext("2d");
+    new Chart(ctx,{type:'pie',data:{
+        labels:['Low Stress','Medium Stress','High Stress'],
+        datasets:[{data:[percentage<=33?100:0,percentage>33&&percentage<=66?100:0,percentage>66?100:0],backgroundColor:['#8AE2AD','#FFE185','#FFB6C1']}]},
+        options:{responsive:true}
+    });
+}
+</script>
+
+</body>
+</html>
